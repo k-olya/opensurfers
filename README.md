@@ -15,6 +15,7 @@ good job! now create a git repo with a readme, mit license and initial commit. t
 ```
 
 total context used: 206k tokens, 0 compactions
+
 _AI from now on_
 
 # OpenSurfers
