@@ -1,0 +1,62 @@
+# OpenSurfers
+
+An open-source, browser-based endless runner inspired by the *subway runner*
+genre, built with **three.js**. All 3D models are generated procedurally with
+**Blender (bpy)** — no third-party assets. See [`tech-spec.md`](tech-spec.md)
+for the full design document and research summary.
+
+## Run it
+
+Any static file server works (modules + GLB fetches need HTTP, not `file://`):
+
+```sh
+python3 tools/serve.py          # dev server with no-cache headers
+# or: python3 -m http.server 8734
+```
+
+Then open http://localhost:8734/
+
+### Options
+
+| URL / key            | effect                                    |
+| -------------------- | ----------------------------------------- |
+| `?soak=1`            | 8× speed + auto-revive (stability testing)|
+| `F3`                 | stats overlay (fps, draw calls, heap)     |
+| `M`                  | mute / unmute                             |
+| `P` / `Esc`          | pause                                     |
+| `T` / 🤖 button      | toggle auto-play (bot)                    |
+
+## Auto-play mode
+
+Press `T` (or the 🤖 button) at any time — from the menu, mid-run, or after a
+crash — to hand control to the bot. It plays with the *same inputs a human
+has* (lane changes, timed jumps/rolls, hoverboard as last resort); it never
+teleports, invincibility-cheats or edits state. It plans lanes from
+time-to-arrival of upcoming obstacles, times jumps/rolls from the actual jump
+physics, and when everything is safe it detours to grab coins. When the bot
+crashes, the run simply restarts, so it plays on forever.
+
+## Controls
+
+| Action        | Keyboard          | Touch        |
+| ------------- | ----------------- | ------------ |
+| Lane change   | ← → / A D         | swipe ← →    |
+| Jump          | ↑ / W / Space     | swipe ↑      |
+| Roll          | ↓ / S             | swipe ↓      |
+| Hoverboard    | B / H             | double-tap   |
+
+## Regenerate the models
+
+```sh
+pip install bpy            # Blender as a Python module
+python3 tools/gen_models.py
+```
+
+Writes `assets/*.glb` plus `tools/previews/*.png` (per-model renders).
+
+## Long-session engineering
+
+The world is a treadmill (the player stays near the origin, entities recycle),
+everything is pooled at boot, and the RAF loop is allocation-free. Verified
+with a 90 s `?soak` run (~25 min of game time): draw calls, geometries,
+textures and JS heap all plateau — see tech-spec §5.

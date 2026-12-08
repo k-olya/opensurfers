@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>OpenSurfers — three.js endless runner</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #8fd3f4;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif; touch-action: none;
+    -webkit-user-select: none; user-select: none; }
+  #game { position: fixed; inset: 0; display: block; }
+
+  .hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+  .badge { background: rgba(20,24,32,.82); color: #fff; border-radius: 14px;
+    padding: 6px 14px; font-weight: 800; font-size: 20px; display: flex; gap: 8px;
+    align-items: center; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  #topRight { position: absolute; top: 12px; right: 12px; display: flex;
+    flex-direction: column; gap: 8px; align-items: flex-end; }
+  #scoreRow .badge { font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+  #mult { color: #ffd54a; }
+  .small { font-size: 15px; padding: 4px 10px; }
+  #topLeft { position: absolute; top: 12px; left: 12px; display: flex; gap: 8px; }
+  .btn { pointer-events: auto; cursor: pointer; border: 0; border-radius: 14px;
+    background: rgba(20,24,32,.82); color: #fff; font-weight: 800; font-size: 18px;
+    padding: 8px 14px; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .btn:active { transform: translateY(1px); }
+  .btn.on { background: linear-gradient(#ffe45c, #ffb01f); color: #5b3a00; }
+
+  #puWrap { position: absolute; left: 12px; bottom: 12px; display: none;
+    flex-direction: column; gap: 4px; align-items: flex-start; }
+  #puIcon { font-size: 34px; background: rgba(20,24,32,.82); border-radius: 14px;
+    padding: 6px 10px; }
+  #puBarWrap { width: 74px; height: 6px; background: rgba(0,0,0,.4); border-radius: 3px; }
+  #puBar { height: 100%; width: 100%; background: #ffd54a; border-radius: 3px; }
+
+  .overlay { position: fixed; inset: 0; display: none; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; z-index: 10;
+    background: radial-gradient(ellipse at center, rgba(10,20,40,.25), rgba(10,20,40,.65)); }
+  .overlay > * { pointer-events: auto; }
+  .title { font-size: clamp(44px, 9vw, 92px); font-weight: 900; font-style: italic;
+    letter-spacing: 2px; text-align: center; line-height: .95;
+    background: linear-gradient(#ffe45c, #ff9a1f 55%, #ff5e1a);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(3px 3px 0 #2b3a67) drop-shadow(-2px -2px 0 #2b3a67)
+            drop-shadow(2px -2px 0 #2b3a67) drop-shadow(-2px 2px 0 #2b3a67);
+    transform: rotate(-4deg); }
+  .panel { background: rgba(20,24,32,.9); color: #fff; border-radius: 18px;
+    padding: 18px 26px; font-size: 17px; line-height: 1.55; max-width: 520px;
+    text-align: center; }
+  .bigbtn { font-size: 24px; padding: 12px 34px; border-radius: 18px; border: 0;
+    cursor: pointer; font-weight: 900; color: #5b3a00;
+    background: linear-gradient(#ffe45c, #ffb01f); box-shadow: 0 4px 0 #b97900; }
+  .bigbtn:active { transform: translateY(2px); box-shadow: 0 2px 0 #b97900; }
+  .ghostbtn { font-size: 18px; padding: 10px 22px; border-radius: 14px; border: 0;
+    cursor: pointer; font-weight: 800; color: #fff; background: rgba(255,255,255,.16); }
+  .hint { color: #cfe8ff; font-size: 14px; }
+  #finalScore { font-size: 44px; font-weight: 900; color: #ffd54a; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center;
+    justify-content: center; color: #fff; font-weight: 700; font-size: 20px;
+    background: #8fd3f4; z-index: 50; }
+  #debug { position: fixed; left: 8px; top: 60px; z-index: 20; display: none;
+    color: #0f0; background: rgba(0,0,0,.65); font: 12px/1.5 monospace;
+    padding: 8px 10px; border-radius: 8px; white-space: pre; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/jsm/" } }
+</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div class="hud">
+  <div id="topRight">
+    <div class="badge" id="scoreRow"><span id="mult">x1</span><span id="score">000000</span></div>
+    <div class="badge small">🪙 <span id="coins">0</span></div>
+    <div class="badge small">🔑 <span id="keys">0</span></div>
+    <div class="badge small">🛹 <span id="boards">2</span></div>
+  </div>
+  <div id="topLeft">
+    <button class="btn" id="btnPause">⏸</button>
+    <button class="btn" id="btnMute">🔊</button>
+    <button class="btn" id="btnAuto" title="auto-play (T)">🤖</button>
+  </div>
+  <div id="puWrap">
+    <div id="puIcon">🧲</div>
+    <div id="puBarWrap"><div id="puBar"></div></div>
+  </div>
+</div>
+
+<div class="overlay" id="menu">
+  <div class="title">OPEN<br>SURFERS</div>
+  <div class="panel">
+    ← → swipe / A D — change lane<br>
+    ↑ swipe / W / space — jump<br>
+    ↓ swipe / S — roll<br>
+    B / H / double-tap — hoverboard
+  </div>
+  <button class="bigbtn" id="runBtn">RUN!</button>
+  <div class="hint">F3 — stats · M — mute · P — pause · T — auto-play</div>
+</div>
+
+<div class="overlay" id="over">
+  <div class="title" style="font-size:clamp(34px,6vw,64px)">BUSTED!</div>
+  <div class="panel">
+    score <span id="finalScore">0</span><br>best <span id="finalBest">0</span>
+  </div>
+  <button class="bigbtn" id="restartBtn">RUN AGAIN</button>
+  <button class="ghostbtn" id="reviveBtn">🔑 Revive</button>
+</div>
+
+<div class="overlay" id="pauseOv">
+  <div class="title" style="font-size:clamp(34px,6vw,64px)">PAUSED</div>
+  <button class="bigbtn" id="resumeBtn">RESUME</button>
+</div>
+
+<div id="debug"></div>
+<div id="loading">loading…</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
