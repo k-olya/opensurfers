@@ -1,3 +1,22 @@
+### human-generated readme
+
+demo available at [https://k-olya.github.io/opensurfers/](https://k-olya.github.io/opensurfers/)
+
+this game was one-shot in an hour by opencode + qwen4-35b-a3b ud q4kxl on a machine that generates 75tok/s on average with llama.cpp
+
+initial prompt:
+```
+please write a subway surfers clone in three.js. use chrome devtools mcp to conduct a research with google in order to collect data about features and visual style of the game. if encounter a captcha, prompt me to solve it. write a tech-spec.md and collect reference images. then, use blender (bpy) to generate mobile-ready models (low poly but not low quality). then write the code. it's important to support long gaming sessions (no performance drops after a while)
+```
+
+follow-up prompt:
+```
+good job! now create a git repo with a readme, mit license and initial commit. then, create auto mode (the game plays itself): can be activated/deactivated at any time, and continues infinitely not by allowing the bot to cheat, but by restarting when the bot fails. make the bot simple but more or less good at playing the game
+```
+
+total context used: 206k tokens, 0 compactions
+_AI from now on_
+
 # OpenSurfers
 
 An open-source, browser-based endless runner inspired by the *subway runner*
